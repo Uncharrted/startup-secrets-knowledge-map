@@ -6,6 +6,7 @@
 <meta name="description" content="A fillable decision map from problem definition to business model, go-to-market, pitch and scale, traced to the analysed Startup Secrets pages.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fdf7ff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%236750a4'/%3E%3Cpath d='M12 14L24 24L36 14M24 24V38' stroke='%23fff' stroke-width='2.5'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3Ccircle cx='12' cy='14' r='3.5'/%3E%3Ccircle cx='36' cy='14' r='3.5'/%3E%3Ccircle cx='24' cy='38' r='3.5'/%3E%3C/g%3E%3C/svg%3E">
 <title>Product knowledge map</title>
 <script>
 // Theme before first paint: saved seed colour and light/dark choice (Material You dynamic colour).
@@ -716,13 +717,19 @@ html.is-print [data-km-id].km-spot { box-shadow: none; }
 
 /* navigation bar: the state layer sits on the active-indicator pill (M3); tabs keep it on the whole tab */
 .km-tab-ind { position: relative; }
-.km-tab-ind > md-ripple { display: none; }
+.km-tab-ind > md-ripple { visibility: hidden; }
 @media (max-width: 599px) {
-  .km-tab > md-ripple { display: none; }
-  .km-tab-ind > md-ripple { display: block; }
+  .km-tab > md-ripple { visibility: hidden; }
+  .km-tab-ind > md-ripple { visibility: visible; }
   html:not(.mwc) .km-tab:hover { background-image: none; }
   html:not(.mwc) .km-tab:hover .km-tab-ind { background-image: linear-gradient(color-mix(in srgb, currentColor 8%, transparent) 0 0); }
 }
+
+/* scrollable strips: fade the edge that has more content (set by script) */
+.is-more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.is-more-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.is-more-l.is-more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+html.is-print .is-more-l, html.is-print .is-more-r { -webkit-mask-image: none; mask-image: none; }
 
 </style>
 </head>
@@ -1542,6 +1549,8 @@ html.is-print [data-km-id].km-spot { box-shadow: none; }
         if (!en.isIntersecting) return;
         var n = en.target.getAttribute('data-sheet');
         links.forEach(function (a) { a.classList.toggle('is-current', a.getAttribute('data-chapter') === n); });
+        var cur = links.filter(function (a) { return a.classList.contains('is-current'); })[0], strip = cur && cur.parentNode;
+        if (cur && strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: cur.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2, behavior: REDUCED ? 'auto' : 'smooth' });
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
     $$('.km-sheet').forEach(function (s) { io.observe(s); });
@@ -1663,6 +1672,20 @@ html.is-print [data-km-id].km-spot { box-shadow: none; }
       if (sc !== on) { on = sc; bar.classList.toggle('is-scrolled', sc); }
     }, { passive: true });
   })();
+
+  // horizontal strips (chapter chips, journey, area chips) fade at an edge that has more to scroll to
+  function edgeFade(el) {
+    var upd = function () {
+      var max = el.scrollWidth - el.clientWidth;
+      el.classList.toggle('is-more-l', max > 2 && el.scrollLeft > 2);
+      el.classList.toggle('is-more-r', max > 2 && el.scrollLeft < max - 2);
+    };
+    el.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+    if ('ResizeObserver' in window) new ResizeObserver(upd).observe(el);
+    upd();
+  }
+  $$('.km-chapters, .km-journey, .km-ex-areas').forEach(edgeFade);
 
   window.KM = { ready: false, addRipples: function () { addRipples(document); }, data: D, printSetup: printSetup, showSheet: showSheet, sheets: function () { return $$('.km-sheet').length; },
     exportAnswers: exportAnswers, openDrawer: openDrawer, tour: tour, tourStart: tourStart, tourStop: tourStop, drawAllFlows: drawAllFlows };
